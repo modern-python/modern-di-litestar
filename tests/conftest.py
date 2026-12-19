@@ -1,3 +1,5 @@
+import sys
+import sysconfig
 import typing
 
 import litestar
@@ -18,3 +20,11 @@ async def app() -> litestar.Litestar:
 def client(app: litestar.Litestar) -> typing.Iterator[TestClient[litestar.Litestar]]:
     with TestClient(app=app, raise_server_exceptions=True) as client:
         yield client
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _check_gil_after_tests() -> typing.Iterator[None]:
+    yield
+    assert (
+        sys.version_info < (3, 13) or not sysconfig.get_config_var("Py_GIL_DISABLED") or not sys._is_gil_enabled()  # noqa: SLF001
+    ), "GIL was enabled during the test session"
